@@ -1,0 +1,4 @@
+registro,evento_id,processo_original,motivo,registro_original
+5,ev-004,0023456-21.2020.8.26.0053,valor ausente ou inválido,"{""evento_id"": ""ev-004"", ""processo"": ""0023456-21.2020.8.26.0053"", ""valor"": null, ""data_pagamento"": ""2025-05-03"", ""tipo"": ""pagamento"", ""atualizado_em"": ""2025-05-03T08:00:00-03:00""}"
+11,ev-009,0056789-54.2017.4.03.6100,valor deve ser positivo; estorno deve vir positivo e ser identificado pelo tipo,"{""evento_id"": ""ev-009"", ""processo"": ""0056789-54.2017.4.03.6100"", ""valor"": ""-200"", ""data_pagamento"": ""2025-07-20"", ""tipo"": ""pagamento"", ""atualizado_em"": ""2025-07-20T10:00:00-03:00""}"
+12,ev-010,,processo contém caracteres inesperados,"{""evento_id"": ""ev-010"", ""processo"": """", ""valor"": ""750"", ""data_pagamento"": ""2025-08-01"", ""tipo"": ""pagamento"", ""atualizado_em"": ""2025-08-01T10:00:00-03:00""}"

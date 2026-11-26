@@ -1,0 +1,40 @@
+{
+  "arquivos": {
+    "tribunal.csv": {
+      "encoding": "cp1252 (detectado; documentação diz UTF-8)",
+      "delimitador": ";"
+    },
+    "hub.csv": {
+      "encoding": "utf-8-sig",
+      "delimitador": ","
+    }
+  },
+  "registros": {
+    "tribunal_lidos": 5,
+    "precatorios_validos": 5,
+    "hub_lidos": 5,
+    "pagamentos_lidos": 13,
+    "pagamentos_validos": 8,
+    "pagamentos_rejeitados": 3,
+    "eventos_auditados_como_duplicados_ou_substituidos": 2,
+    "conciliacoes_divergentes_ou_incompletas": 5
+  },
+  "problemas_de_estrutura": {
+    "tribunal": [],
+    "hub": [
+      {
+        "line": 2,
+        "process": "0012345-10.2019.8.26.0053",
+        "reason": "prazo informado difere da regra recalculada"
+      }
+    ]
+  },
+  "decisoes": [
+    "Cadastro de precatórios usa tribunal.csv como referência de registros e valores; divergências ficam visíveis, sem sobrescrever fonte.",
+    "Número CNJ é normalizado somente quando contém exatamente 20 dígitos.",
+    "A versão válida mais recente de um evento vence pelo atualizado_em; empates conflitantes vão para rejeitados.",
+    "Estorno permanece com valor positivo e tem valor_liquido negativo, sem alterar o registro bruto.",
+    "Datas civis de timestamps preservam o dia escrito no offset original; confirmar regra de fuso com as partes.",
+    "Eventos válidos sem processo no cadastro continuam no arquivo de pagamentos com status de conciliação pendente."
+  ]
+}

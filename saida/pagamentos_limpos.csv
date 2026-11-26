@@ -1,0 +1,9 @@
+evento_id,numero_processo,valor,tipo,valor_liquido,data_pagamento,atualizado_em,status_conciliacao,registro_origem
+ev-006,0034567-32.2018.8.26.0405,5000.00,pagamento,5000.00,2025-02-20,2025-02-20T10:00:00-03:00,processo_presente_no_tribunal,7
+ev-007,0034567-32.2018.8.26.0405,5000.00,estorno,-5000.00,2025-02-21,2025-02-21T10:00:00-03:00,processo_presente_no_tribunal,8
+ev-001,0012345-10.2019.8.26.0053,15500.00,pagamento,15500.00,2025-03-10,2025-03-11T09:00:00-03:00,processo_presente_no_tribunal,9
+ev-002,0012345-10.2019.8.26.0053,2500.50,pagamento,2500.50,2025-04-10,2025-04-10T09:00:00-03:00,processo_presente_no_tribunal,2
+ev-003,0023456-21.2020.8.26.0053,8000.00,pagamento,8000.00,2025-05-02,2025-05-02T11:00:00-03:00,processo_presente_no_tribunal,3
+ev-005,0023456-21.2020.8.26.0053,1200.00,pagamento,1200.00,2025-06-01,2025-06-01T10:00:00-03:00,processo_presente_no_tribunal,6
+ev-008,0045678-43.2021.5.02.0011,3000.00,pagamento,3000.00,2025-07-15,2025-07-15T10:00:00-03:00,processo_presente_no_tribunal,10
+ev-011,0067890-65.2016.8.26.0053,4000.00,pagamento,4000.00,2025-08-10,2025-08-10T10:00:00-03:00,processo_presente_no_tribunal,13
