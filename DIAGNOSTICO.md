@@ -71,19 +71,26 @@ Os números dos eventos são a posição 1-based na lista JSON, junto do evento_
 - Causa: incompletude entre arquivos; a amostra não prova qual lado está defasado.
 - Tratamento: base cadastral parte dos cinco registros do tribunal; conciliação conserva os dois casos. Pagamento válido não é apagado por falta de cadastro, mas recebe estado de conciliação.
 
-### 10. Valores e datas de pagamentos não seguem o leiaute — médio
+### 10. As datas de apresentação também estão em um arquivo não documentado — médio/alto
+
+- Evidência: o pacote contém dados/apresentacoes.json com seis processos, mas DOCUMENTACAO_TRIBUNAL.md descreve somente pagamentos.json e tribunal.csv. As datas civis dos cinco primeiros processos coincidem com hub.csv. O sexto, 0067890-65.2016.8.26.0053, consta no tribunal.csv linha 6 e em apresentacoes.json como 2023-12-31, mas não tem linha no hub.
+- Impacto: ignorar esse arquivo deixa sem data e sem prazo um precatório que tem data disponível. Pela regra do enunciado, 2023-12-31 gera prazo 2025-12-31.
+- Causa: formato, finalidade e autoridade de apresentacoes.json não foram documentados.
+- Tratamento nesta entrega: leio as seis entradas, comparo com as datas do hub e uso a data quando as fontes coincidem ou quando só uma fornece data. Se houver conflito, não escolho automaticamente e deixo a data/prazo calculado em branco.
+
+### 11. Valores e datas de pagamentos não seguem o leiaute — médio
 
 - Evidência: pagamentos.json evento 2 (ev-002) traz valor como texto "2.500,50" e data "10/04/2025"; a documentação pede número decimal com ponto e data ISO.
 - Impacto: parser estrito pode rejeitar evento válido; parser ambíguo pode trocar decimais ou dia/mês.
 - Tratamento: valor interpretado como 2.500,50 e data como dia/mês/ano; transformação auditável.
 
-### 11. O banco limita o tamanho do processo CNJ — médio/alto
+### 12. O banco limita o tamanho do processo CNJ — médio/alto
 
 - Evidência: schema.sql define numero_processo CHAR(20), mas o padrão formatado nos dados tem 25 caracteres.
 - Impacto: inserção pode falhar ou truncar identificadores, comprometendo unicidade.
 - Causa: tamanho da coluna não corresponde ao dado usado.
 
-### 12. O fuso no corte de prazo precisa de regra explícita — médio
+### 13. O fuso no corte de prazo precisa de regra explícita — médio
 
 - Evidência: hub.csv linha 5 tem apresentado_em 2025-04-02T23:30:00-03:00; em UTC já é 3 de abril. O prazo mostrado é 2026-12-31. O contrato não define fuso.
 - Impacto: converter ou preservar o dia civil pode mudar o prazo por um ano.
@@ -91,7 +98,7 @@ Os números dos eventos são a posição 1-based na lista JSON, junto do evento_
 
 ## Saídas
 
-- saida/precatorios_limpos.csv: cinco registros do tribunal, processo canônico, valores convertidos e prazos recalculados quando há data.
+- saida/precatorios_limpos.csv: cinco registros do tribunal, processo canônico, valores convertidos e prazos recalculados usando apresentacoes.json e hub.csv; conflitos de data ficam sem resolução automática.
 - saida/pagamentos_limpos.csv: oito eventos válidos depois de resolver duplicata/revisão; inclui líquido e estado de conciliação.
 - saida/conciliacao_hub_tribunal.csv: divergências e ausências sem descartar evidência.
 - saida/pagamentos_rejeitados.csv: três eventos não importáveis com motivo e JSON original.
@@ -102,7 +109,7 @@ Os números dos eventos são a posição 1-based na lista JSON, junto do evento_
 
 ### Processo operacional
 
-1. Receber cada arquivo em pasta imutável por lote; guardar SHA-256, data de recebimento e remetente.
+1. Receber cada arquivo em pasta imutável por lote; guardar SHA-256, data de recebimento e remetente. Documentar também apresentacoes.json.
 2. Validar cabeçalho, encoding, delimitador, colunas, datas, valores e volume antes de importar. Falha estrutural deve parar o lote e avisar.
 3. Importar em staging; gerar aceitos, rejeitados e divergências. Exigir correção ou decisão humana para rejeitados e conflitos materiais.
 4. Conciliar por CNJ canônico e Decimal; criar fila de exceções em vez de abrir e salvar CSV no Excel.
@@ -119,7 +126,7 @@ Os números dos eventos são a posição 1-based na lista JSON, junto do evento_
 
 ### Banco de dados
 
-Proposta em sql/recomendacoes.sql. Ela amplia a chave CNJ, registra versões brutas e lotes e propõe unicidade de evento. A constraint evento_id pressupõe unicidade global conforme a documentação; confirmar e resolver duplicatas existentes antes de aplicar. SQL não executado em banco.
+Proposta em sql/recomendacoes.sql. Ela converte o CNJ legado de 20 dígitos para a forma canônica de 25, mas aborta se encontrar registros fora do formato ou evento_id duplicado. A constraint evento_id pressupõe unicidade global conforme a documentação. SQL não foi executado em banco; validar a estratégia de migração e os dados existentes antes de aplicar.
 
 ## Perguntas antes de produção
 
@@ -135,3 +142,4 @@ Proposta em sql/recomendacoes.sql. Ela amplia a chave CNJ, registra versões bru
 10. Qual retenção e controle de acesso se aplicam aos arquivos brutos e dados financeiros?
 11. Como tratar eventos duplicados que já existem no banco antes da unicidade?
 12. Qual tolerância de conciliação é aceita e quem aprova a publicação?
+13. Qual arquivo é autoridade para apresentado_em: apresentacoes.json ou hub.csv? Como resolver divergência?

@@ -9,7 +9,7 @@ Na raiz do repositório:
     python src/limpar_dados.py
     python -m unittest discover -s tests -v
 
-O programa lê dados/originais/case-candidato/dados/ e escreve CSVs e resumo em saida/. Para outras pastas:
+O programa lê tribunal.csv, hub.csv, apresentacoes.json e pagamentos.json em dados/originais/case-candidato/dados/, e escreve CSVs e resumo em saida/. Para outras pastas:
 
     python src/limpar_dados.py --input-dir caminho/para/dados --output-dir caminho/para/saida
 
