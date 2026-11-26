@@ -56,6 +56,14 @@ class RiskyRulesTests(unittest.TestCase):
                 reconciled = {row["numero_processo"]: row for row in csv.DictReader(f)}
             self.assertEqual(reconciled["0012345-10.2019.8.26.0053"]["divergencias"], "prazo_pagamento")
             self.assertEqual(reconciled["0023456-21.2020.8.26.0053"]["valor_face_tribunal"], "30000.00")
+            self.assertEqual(reconciled["0067890-65.2016.8.26.0053"]["status_data_apresentacao"],
+                             "somente_apresentacoes")
+            with (out / "precatorios_limpos.csv").open(encoding="utf-8", newline="") as f:
+                master = {row["numero_processo"]: row for row in csv.DictReader(f)}
+            missing_from_hub = master["0067890-65.2016.8.26.0053"]
+            self.assertEqual(missing_from_hub["apresentado_em"], "2023-12-31")
+            self.assertEqual(missing_from_hub["prazo_calculado"], "2025-12-31")
+            self.assertEqual(missing_from_hub["fonte_data_apresentacao"], "apresentacoes.json")
 
 
 if __name__ == "__main__":

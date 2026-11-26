@@ -169,6 +169,7 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
     tribunal_path = input_dir / "tribunal.csv"
     hub_path = input_dir / "hub.csv"
     payments_path = input_dir / "pagamentos.json"
+    presentations_path = input_dir / "apresentacoes.json"
 
     # O tribunal foi declarado UTF-8, mas seus bytes são Windows-1252.
     tribunal_bytes = tribunal_path.read_bytes()
@@ -187,6 +188,43 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
     missing = {"numero_processo", "ente_devedor", "valor_face"} - set(tribunal_reader.fieldnames)
     if missing:
         raise DataError(f"colunas ausentes em tribunal.csv: {', '.join(sorted(missing))}")
+
+    try:
+        presentation_rows = json.loads(
+            presentations_path.read_text(encoding="utf-8-sig"),
+            parse_float=Decimal, parse_int=Decimal,
+        )
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise DataError(f"apresentacoes.json inválido: {exc}") from exc
+    if not isinstance(presentation_rows, list):
+        raise DataError("apresentacoes.json deve conter uma lista")
+
+    presentations: dict[str, date] = {}
+    ambiguous_presentations: set[str] = set()
+    presentation_issues: list[dict[str, Any]] = []
+    for index, raw in enumerate(presentation_rows, start=1):
+        try:
+            if not isinstance(raw, dict):
+                raise DataError("registro não é um objeto JSON")
+            process = normalize_process(raw.get("processo"))
+            presented = parse_source_date(raw.get("apresentado_em"))
+            if process in ambiguous_presentations:
+                continue
+            if process in presentations:
+                if presentations[process] == presented:
+                    presentation_issues.append({"registro": index, "processo": process,
+                                                "motivo": "data de apresentação duplicada"})
+                else:
+                    presentations.pop(process)
+                    ambiguous_presentations.add(process)
+                    presentation_issues.append({"registro": index, "processo": process,
+                                                "motivo": "datas de apresentação conflitantes; data não selecionada"})
+                continue
+            presentations[process] = presented
+        except DataError as exc:
+            presentation_issues.append({"registro": index,
+                                        "processo": raw.get("processo", "") if isinstance(raw, dict) else "",
+                                        "motivo": str(exc)})
 
     hub = read_csv_rows(hub_path, "utf-8-sig",
                         required={"processo", "ente", "valor_face", "apresentado_em", "prazo_pagamento"})
@@ -226,9 +264,10 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
 
     clean_master: list[dict[str, Any]] = []
     reconciliation: list[dict[str, Any]] = []
-    for process in sorted(set(master) | set(hub_by_process)):
+    for process in sorted(set(master) | set(hub_by_process) | set(presentations)):
         court = master.get(process)
         internal = hub_by_process.get(process)
+        presentation = presentations.get(process)
         differences: list[str] = []
         if court and internal:
             if normalized_name(court["name"]) != normalized_name(internal["name"]):
@@ -237,11 +276,23 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
                 differences.append("valor_face")
             if internal["deadline_mismatch"]:
                 differences.append("prazo_pagamento")
+            if presentation and presentation != internal["presented"]:
+                differences.append("apresentado_em")
             status = "divergente" if differences else "conciliado"
         elif court:
             status = "somente_tribunal"
-        else:
+        elif internal:
             status = "somente_hub"
+        else:
+            status = "somente_apresentacoes"
+        if presentation and internal:
+            presentation_status = "coincide" if presentation == internal["presented"] else "divergente"
+        elif presentation:
+            presentation_status = "somente_apresentacoes"
+        elif internal:
+            presentation_status = "somente_hub"
+        else:
+            presentation_status = "sem_data"
         reconciliation.append({
             "numero_processo": process,
             "status": status,
@@ -250,16 +301,26 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             "ente_hub": internal["name"] if internal else "",
             "valor_face_tribunal": f"{court['amount']:.2f}" if court else "",
             "valor_face_hub": f"{internal['amount']:.2f}" if internal else "",
+            "apresentado_em_apresentacoes": presentation.isoformat() if presentation else "",
+            "apresentado_em_hub": internal["presented"].isoformat() if internal else "",
+            "status_data_apresentacao": presentation_status,
             "linha_tribunal": court["line"] if court else "",
             "linha_hub": internal["line"] if internal else "",
         })
         if court:
+            hub_date = internal["presented"] if internal else None
+            date_conflict = bool(presentation and hub_date and presentation != hub_date)
+            selected_date = None if date_conflict else (presentation or hub_date)
+            date_source = ("apresentacoes.json+hub.csv" if presentation and hub_date
+                           else "apresentacoes.json" if presentation
+                           else "hub.csv" if hub_date else "")
             clean_master.append({
                 "numero_processo": process,
                 "ente_devedor": court["name"],
                 "valor_face": f"{court['amount']:.2f}",
-                "apresentado_em_hub": internal["presented"].isoformat() if internal else "",
-                "prazo_calculado": internal["calculated_deadline"].isoformat() if internal else "",
+                "apresentado_em": selected_date.isoformat() if selected_date else "",
+                "fonte_data_apresentacao": date_source,
+                "prazo_calculado": payment_deadline(selected_date).isoformat() if selected_date else "",
                 "prazo_informado_hub": internal["reported_deadline"].isoformat() if internal else "",
                 "status_conciliacao": status,
                 "divergencias": ";".join(differences),
@@ -330,14 +391,15 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
 
     output_dir.mkdir(parents=True, exist_ok=True)
     write_csv(output_dir / "precatorios_limpos.csv", clean_master,
-              ["numero_processo", "ente_devedor", "valor_face", "apresentado_em_hub", "prazo_calculado",
-               "prazo_informado_hub", "status_conciliacao", "divergencias"])
+              ["numero_processo", "ente_devedor", "valor_face", "apresentado_em", "fonte_data_apresentacao",
+               "prazo_calculado", "prazo_informado_hub", "status_conciliacao", "divergencias"])
     write_csv(output_dir / "pagamentos_limpos.csv", clean_payments,
               ["evento_id", "numero_processo", "valor", "tipo", "valor_liquido", "data_pagamento", "atualizado_em",
                "status_conciliacao", "registro_origem"])
     write_csv(output_dir / "conciliacao_hub_tribunal.csv", reconciliation,
               ["numero_processo", "status", "divergencias", "ente_tribunal", "ente_hub", "valor_face_tribunal",
-               "valor_face_hub", "linha_tribunal", "linha_hub"])
+               "valor_face_hub", "apresentado_em_apresentacoes", "apresentado_em_hub",
+               "status_data_apresentacao", "linha_tribunal", "linha_hub"])
     write_csv(output_dir / "pagamentos_rejeitados.csv", rejected,
               ["registro", "evento_id", "processo_original", "motivo", "registro_original"])
     write_csv(output_dir / "eventos_duplicados_ou_substituidos.csv", audit,
@@ -345,14 +407,18 @@ def clean(input_dir: Path, output_dir: Path) -> dict[str, Any]:
 
     summary = {
         "arquivos": {"tribunal.csv": {"encoding": tribunal_encoding, "delimitador": tribunal_delimiter},
-                     "hub.csv": {"encoding": "utf-8-sig", "delimitador": ","}},
+                     "hub.csv": {"encoding": "utf-8-sig", "delimitador": ","},
+                     "apresentacoes.json": {"encoding": "utf-8-sig"}},
         "registros": {"tribunal_lidos": len(tribunal), "precatorios_validos": len(clean_master),
-                      "hub_lidos": len(hub), "pagamentos_lidos": len(events), "pagamentos_validos": len(clean_payments),
+                      "hub_lidos": len(hub), "apresentacoes_lidas": len(presentation_rows),
+                      "pagamentos_lidos": len(events), "pagamentos_validos": len(clean_payments),
                       "pagamentos_rejeitados": len(rejected), "eventos_auditados_como_duplicados_ou_substituidos": len(audit),
                       "conciliacoes_divergentes_ou_incompletas": sum(row["status"] != "conciliado" for row in reconciliation)},
-        "problemas_de_estrutura": {"tribunal": tribunal_issues, "hub": hub_issues},
+        "problemas_de_estrutura": {"tribunal": tribunal_issues, "hub": hub_issues,
+                                   "apresentacoes": presentation_issues},
         "decisoes": [
             "Cadastro de precatórios usa tribunal.csv como referência de registros e valores; divergências ficam visíveis, sem sobrescrever fonte.",
+            "Datas vêm de apresentacoes.json quando coincidem com o hub; se só uma fonte tiver data, ela é usada; conflito não é resolvido automaticamente.",
             "Número CNJ é normalizado somente quando contém exatamente 20 dígitos.",
             "A versão válida mais recente de um evento vence pelo atualizado_em; empates conflitantes vão para rejeitados.",
             "Estorno permanece com valor positivo e tem valor_liquido negativo, sem alterar o registro bruto.",

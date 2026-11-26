@@ -1,7 +1,7 @@
-numero_processo,status,divergencias,ente_tribunal,ente_hub,valor_face_tribunal,valor_face_hub,linha_tribunal,linha_hub
-0012345-10.2019.8.26.0053,divergente,prazo_pagamento,Município de São Paulo,MUNICIPIO DE SAO PAULO,45000.00,45000.00,2,2
-0023456-21.2020.8.26.0053,divergente,valor_face,Município de São Paulo,Município de São Paulo,30000.00,31000.00,3,3
-0034567-32.2018.8.26.0405,conciliado,,Estado de São Paulo,Estado de São Paulo,12500.00,12500.00,4,4
-0045678-43.2021.5.02.0011,divergente,ente_devedor,União,Município de Santos,9800.00,9800.00,5,5
-0056789-54.2017.4.03.6100,somente_hub,,,Estado de São Paulo,,22000.00,,6
-0067890-65.2016.8.26.0053,somente_tribunal,,Município de São Paulo,,7000.00,,6,
+numero_processo,status,divergencias,ente_tribunal,ente_hub,valor_face_tribunal,valor_face_hub,apresentado_em_apresentacoes,apresentado_em_hub,status_data_apresentacao,linha_tribunal,linha_hub
+0012345-10.2019.8.26.0053,divergente,prazo_pagamento,Município de São Paulo,MUNICIPIO DE SAO PAULO,45000.00,45000.00,2025-04-02,2025-04-02,coincide,2,2
+0023456-21.2020.8.26.0053,divergente,valor_face,Município de São Paulo,Município de São Paulo,30000.00,31000.00,2025-04-03,2025-04-03,coincide,3,3
+0034567-32.2018.8.26.0405,conciliado,,Estado de São Paulo,Estado de São Paulo,12500.00,12500.00,2024-02-29,2024-02-29,coincide,4,4
+0045678-43.2021.5.02.0011,divergente,ente_devedor,União,Município de Santos,9800.00,9800.00,2025-04-02,2025-04-02,coincide,5,5
+0056789-54.2017.4.03.6100,somente_hub,,,Estado de São Paulo,,22000.00,2025-04-03,2025-04-03,coincide,,6
+0067890-65.2016.8.26.0053,somente_tribunal,,Município de São Paulo,,7000.00,,2023-12-31,,somente_apresentacoes,6,

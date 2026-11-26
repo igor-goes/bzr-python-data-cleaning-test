@@ -7,12 +7,16 @@
     "hub.csv": {
       "encoding": "utf-8-sig",
       "delimitador": ","
+    },
+    "apresentacoes.json": {
+      "encoding": "utf-8-sig"
     }
   },
   "registros": {
     "tribunal_lidos": 5,
     "precatorios_validos": 5,
     "hub_lidos": 5,
+    "apresentacoes_lidas": 6,
     "pagamentos_lidos": 13,
     "pagamentos_validos": 8,
     "pagamentos_rejeitados": 3,
@@ -27,10 +31,12 @@
         "process": "0012345-10.2019.8.26.0053",
         "reason": "prazo informado difere da regra recalculada"
       }
-    ]
+    ],
+    "apresentacoes": []
   },
   "decisoes": [
     "Cadastro de precatórios usa tribunal.csv como referência de registros e valores; divergências ficam visíveis, sem sobrescrever fonte.",
+    "Datas vêm de apresentacoes.json quando coincidem com o hub; se só uma fonte tiver data, ela é usada; conflito não é resolvido automaticamente.",
     "Número CNJ é normalizado somente quando contém exatamente 20 dígitos.",
     "A versão válida mais recente de um evento vence pelo atualizado_em; empates conflitantes vão para rejeitados.",
     "Estorno permanece com valor positivo e tem valor_liquido negativo, sem alterar o registro bruto.",
